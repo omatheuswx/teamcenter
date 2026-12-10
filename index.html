@@ -5,30 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mini Teamcenter PDM</title>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; color: #333; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; color: #333; }
         .container { max-width: 1000px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        h1 { margin-top: 0; color: #1e293b; display: flex; align-items: center; gap: 10px; }
+        h1 { margin-top: 0; color: #1e293b; }
         .upload-section { border: 2px dashed #cbd5e1; padding: 30px; text-align: center; border-radius: 6px; background: #f8fafc; margin-bottom: 25px; cursor: pointer; }
         .upload-section:hover { border-color: #3b82f6; background: #eff6ff; }
         .btn { background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 4px; font-weight: bold; cursor: pointer; margin-top: 15px; }
-        .btn:hover { background: #1d4ed8; }
         .tabs { display: flex; border-bottom: 2px solid #e2e8f0; margin-bottom: 20px; gap: 15px; }
-        .tab { padding: 10px 20px; cursor: pointer; font-weight: 6px; border-bottom: 3px solid transparent; color: #64748b; font-weight: bold; }
-        .tab.active { border-color: #2563eb; color: #2563eb; }
+        .tab { padding: 10px 20px; cursor: pointer; color: #64748b; font-weight: bold; }
+        .tab.active { border-bottom: 3px solid #2563eb; color: #2563eb; }
         .panel { display: none; }
         .panel.active { display: block; }
         .card { border: 1px solid #e2e8f0; padding: 15px; border-radius: 6px; margin-bottom: 15px; background: #f8fafc; }
-        .card-header { font-weight: bold; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; }
+        .card-header { font-weight: bold; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 10px; }
         .file-list { list-style: none; padding: 0; margin: 0; }
         .file-item { padding: 6px 0; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #f1f5f9; }
-        .file-item:last-child { border-bottom: none; }
-        .status-badge { padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
-        .status-active { background: #dcfce7; color: #15803d; }
-        .status-descancel { background: #fee2e2; color: #b91c1c; }
+        .status-badge { padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; background: #dcfce7; color: #15803d; }
         table { width: 100%; border-collapse: collapse; margin-top: 10px; }
         th, td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
         th { background: #f1f5f9; }
-        .alert { padding: 15px; border-radius: 6px; margin-top: 15px; font-weight: bold; text-align: left; display: none; }
+        .alert { padding: 15px; border-radius: 6px; margin-top: 15px; font-weight: bold; display: none; }
         .alert-success { background-color: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; }
         .alert-error { background-color: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
     </style>
@@ -37,27 +33,23 @@
 
 <div class="container">
     <h1>⚙️ Sistema PDM - Desenhos Técnicos</h1>
-    <p style="color: #64748b; margin-bottom: 25px;">Protótipo funcional executado localmente via navegador</p>
+    <p style="color: #64748b;">Protótipo funcional executado localmente via navegador</p>
 
-    <!-- Upload de arquivos fictício (Leitor de nomes) -->
     <div class="upload-section" onclick="document.getElementById('fileInput').click()">
         <p style="font-size: 16px; margin: 0; font-weight: 500;">Clique para simular o upload de um desenho técnico</p>
-        <p style="font-size: 13px; color: #64748b; margin: 5px 0 0 0;">Padrão esperado: TIPOPOLEGADA-PARTNUMBER_VERSAO[-VARIAVEL].pdf</p>
+        <p style="font-size: 13px; color: #64748b; margin: 5px 0 0 0;">Padrão: TIPOPOLEGADA-PARTNUMBER_VERSAO[-VARIAVEL].pdf</p>
         <input type="file" id="fileInput" style="display:none" onchange="analisarArquivo(this)">
         <div id="alertBox" class="alert"></div>
         <button id="btnConfirmar" class="btn" style="display:none;" onclick="confirmarUpload(event)">Confirmar Upload e Atualizar Revisões</button>
     </div>
 
-    <!-- Abas de Navegação -->
     <div class="tabs">
-        <div class="tab active" onclick="switchTab(0)">🟢 Versões Ativas (Fábrica)</div>
-        <div class="tab" onclick="switchTab(1)">🔴 Histórico (Descancel)</div>
+        <div id="tab0" class="tab active" onclick="switchTab(0)">🟢 Versões Ativas (Fábrica)</div>
+        <div id="tab1" class="tab" onclick="switchTab(1)">🔴 Histórico (Descancel)</div>
     </div>
 
-    <!-- Painel Ativos -->
     <div id="panel-ativos" class="panel active"></div>
 
-    <!-- Painel Descancel -->
     <div id="panel-descancel" class="panel">
         <table>
             <thead>
@@ -76,7 +68,6 @@
 </div>
 
 <script>
-    // Banco de dados na memória do navegador
     let pdm_db = [
         {part_number: "A1B2", tipo: "F (Roda)", polegada: "15", versao: "aa", sufixo: "Principal", arquivo: "F15-A1B2_aa.pdf", status: "Ativo"},
         {part_number: "A1B2", tipo: "F (Roda)", polegada: "15", versao: "aa", sufixo: "-mod", arquivo: "F15-A1B2_aa-mod.pdf", status: "Ativo"},
@@ -88,58 +79,31 @@
     function renderizarDados() {
         const painelAtivos = document.getElementById('panel-ativos');
         const corpoDescancel = document.getElementById('tabla-descancel-corpo');
-        
         painelAtivos.innerHTML = '';
         corpoDescancel.innerHTML = '';
 
-        // Agrupar ativos por Part-Number
         let ativos = pdm_db.filter(d => d.status === 'Ativo');
         let grupos = {};
-        
         ativos.forEach(doc => {
             if(!grupos[doc.part_number]) grupos[doc.part_number] = [];
             grupos[doc.part_number].push(doc);
         });
 
-        if(Object.keys(grupos).length === 0) {
-            painelAtivos.innerHTML = '<p style="color: #64748b;">Nenhum desenho ativo cadastrado.</p>';
-        }
-
         for (let pn in grupos) {
             let info = grupos[pn][0];
             let card = document.createElement('div');
             card.className = 'card';
-            card.innerHTML = `
-                <div class="card-header">
-                    <span>📦 Part-Number: ${pn} | ${info.tipo} - ${info.polegada}"</span>
-                </div>
-                <ul class="file-list">
-                    ${grupos[pn].map(f => `
-                        <li class="file-item">
-                            <span>📄 <b>${f.sufixo}</b> (Versão: <code style="background:#e2e8f0; padding:2px 4px; border-radius:3px">${f.versao}</code>) &rarr; Arquivo: <code>${f.arquivo}</code></span>
-                            <span class="status-badge status-active">Ativo</span>
-                        </li>
-                    `).join('')}
-                </ul>
-            `;
+            card.innerHTML = `<div class="card-header">📦 Part-Number: ${pn} | ${info.tipo} - ${info.polegada}"</div><ul class="file-list">${grupos[pn].map(f => `<li class="file-item"><span>📄 <b>${f.sufixo}</b> (Versão: ${f.versao}) &rarr; ${f.arquivo}</span><span class="status-badge">Ativo</span></li>`).join('')}</ul>`;
             painelAtivos.appendChild(card);
         }
 
-        // Renderizar Descancel
         let inativos = pdm_db.filter(d => d.status === 'Descancel');
         if(inativos.length === 0) {
-            corpoDescancel.innerHTML = '<tr><td colspan="6" style="text-align:center; color: #64748b;">Nenhum arquivo obsoleto no histórico.</td></tr>';
+            corpoDescancel.innerHTML = '<tr><td colspan="6" style="text-align:center;">Nenhum arquivo obsoleto.</td></tr>';
         } else {
             inativos.forEach(f => {
                 let row = document.createElement('tr');
-                row.innerHTML = `
-                    <td><b>${f.part_number}</b></td>
-                    <td>${f.tipo}</td>
-                    <td>${f.polegada}"</td>
-                    <td><code style="background:#fee2e2; padding:2px 4px; border-radius:3px">${f.versao}</code></td>
-                    <td>${f.sufixo}</td>
-                    <td><code>${f.arquivo}</code></td>
-                `;
+                row.innerHTML = `<td><b>${f.part_number}</b></td><td>${f.tipo}</td><td>${f.polegada}"</td><td>${f.versao}</td><td>${f.sufixo}</td><td>${f.arquivo}</td>`;
                 corpoDescancel.appendChild(row);
             });
         }
@@ -151,26 +115,15 @@
         const btnConfirmar = document.getElementById('btnConfirmar');
         if (!file) return;
 
-        const filename = file.name;
-        // Regex idêntica à de engenharia: TIPO(F|FA|FD)POLEGADA-PARTNUMBER_VERSAO(-VARIAVEL)
         const padrao = /^(F|FA|FD)(\d+)-([A-Za-z0-9]{4})_([a-z]{2})(-mod|-dwg|-tor-usi|-usi)?\.(pdf|dwg)$/;
-        const match = filename.match(padrao);
+        const match = file.name.match(padrao);
 
         if (match) {
             const tipoMap = {"F": "F (Roda)", "FA": "FA (Aro)", "FD": "FD (Disco)"};
-            arquivoAnalizado = {
-                part_number: match[3],
-                tipo: tipoMap[match[1]],
-                polegada: match[2],
-                versao: match[4],
-                sufixo: match[5] ? match[5] : "Principal",
-                arquivo: filename,
-                status: "Ativo"
-            };
-
+            arquivoAnalizado = { part_number: match[3], tipo: tipoMap[match[1]], polegada: match[2], versao: match[4], sufixo: match[5] ? match[5] : "Principal", arquivo: file.name, status: "Ativo" };
             alertBox.className = "alert alert-success";
             alertBox.style.display = "block";
-            alertBox.innerHTML = `✅ Nome validado!<br><b>Tipo:</b> ${arquivoAnalizado.tipo} | <b>Pol:</b> ${arquivoAnalizado.polegada}" | <b>Part-Number:</b> ${arquivoAnalizado.part_number} | <b>Versão Detectada:</b> ${arquivoAnalizado.versao.toUpperCase()}`;
+            alertBox.innerHTML = `✅ Nome validado! Tipo: ${arquivoAnalizado.tipo} | Part-Number: ${arquivoAnalizado.part_number} | Versão: ${arquivoAnalizado.versao.toUpperCase()}`;
             btnConfirmar.style.display = "inline-block";
         } else {
             arquivoAnalizado = null;
@@ -185,7 +138,6 @@
         event.stopPropagation();
         if (!arquivoAnalizado) return;
 
-        // Mudar status das versões anteriores para descancel
         pdm_db.forEach(doc => {
             if (doc.part_number === arquivoAnalizado.part_number && doc.versao !== arquivoAnalizado.versao && doc.status === "Ativo") {
                 doc.status = "Descancel";
@@ -194,7 +146,20 @@
 
         pdm_db.push(arquivoAnalizado);
         renderizarDados();
-
         document.getElementById('alertBox').style.display = "none";
         document.getElementById('btnConfirmar').style.display = "none";
         document.getElementById('fileInput').value = "";
+        alert("Upload Concluído! Versões anteriores movidas para o Descancel.");
+    }
+
+    function switchTab(idx) {
+        document.getElementById('tab0').className = idx === 0 ? 'tab active' : 'tab';
+        document.getElementById('tab1').className = idx === 1 ? 'tab active' : 'tab';
+        document.getElementById('panel-ativos').className = idx === 0 ? 'panel active' : 'panel';
+        document.getElementById('panel-descancel').className = idx === 1 ? 'panel active' : 'panel';
+    }
+
+    renderizarDados();
+</script>
+</body>
+</html>
